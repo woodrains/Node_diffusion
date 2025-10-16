@@ -38,6 +38,7 @@ def main():
     parser.add_argument("--data", required=True)
     parser.add_argument("--epochs", type=int, default=5)
     parser.add_argument("--lr", type=float, default=1e-3)
+    parser.add_argument("--gpu", type=int, default=3, help="GPU index to use (e.g., 3 for GPU3)")
     args = parser.parse_args()
 
     # Ensure Agile modules are importable for unpickling
@@ -57,7 +58,11 @@ def main():
                     global_ops.append(op)
 
     # Very lightweight imitation training: per-node cluster classification given teacher partition
-    device = "cuda" if torch.cuda.is_available() else "cpu"
+    # Device selection: require CUDA and pin to requested GPU
+    if not torch.cuda.is_available():
+        raise RuntimeError("CUDA is required; CPU fallback disabled by requirement.")
+    torch.cuda.set_device(int(args.gpu))
+    device = f"cuda:{int(args.gpu)}"
     model = None
     opt = None
     loss_fn = nn.CrossEntropyLoss()

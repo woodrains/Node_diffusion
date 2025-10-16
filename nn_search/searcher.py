@@ -34,13 +34,14 @@ def predict_partition(
     B: int = 16,
     cfg_scale: float = 1.5,
     energy_weights: Dict[str, float] | None = None,
+    device_idx: Optional[int] = 3,
 ) -> List[np.ndarray]:
     base_ind = _build_base_individual(Gs, start, end, target_performance, st_allocation=st_allocation)
     # Partition and task offsets
     partition = base_ind.partition.copy()
     task_offsets = base_ind.task_offset.copy().tolist()
     cond_vec = _make_cond_vector(Gs, target_performance, start, end, task_mask)
-    sampler = DiffusionSampler(Gs, partition, task_offsets, cond_vec=cond_vec)
+    sampler = DiffusionSampler(Gs, partition, task_offsets, cond_vec=cond_vec, device_idx=device_idx)
     energy = EnergyGuidance(weights=energy_weights)
     parts = sampler.sample(T=T, B=B, mask_sched=linear_mask_schedule(T), cfg_scale=cfg_scale, energy_guidance=energy)
     return parts
@@ -76,6 +77,7 @@ def nn_search(
     cfg_scale: float = 1.5,
     energy_weights: Dict[str, float] | None = None,
     refine_steps: int = 32,
+    device_idx: Optional[int] = 3,
 ) -> Tuple[int, List[object], int]:
     # 1) Unpack and environment setup
     task_idx, Gs, target_performance, start, task_mask, end, logdir = args
@@ -88,7 +90,7 @@ def nn_search(
     # 2) Generate candidate partitions by diffusion sampling
     parts = predict_partition(
         Gs=Gs, target_performance=target_performance, start=start, end=end, task_mask=task_mask,
-        T=T, B=B, cfg_scale=cfg_scale, energy_weights=energy_weights,
+        T=T, B=B, cfg_scale=cfg_scale, energy_weights=energy_weights, device_idx=device_idx,
     )
 
     # 3) Build Individuals, optional local refine by proxy, and quick pre-screen by proxy size (cluster variance)

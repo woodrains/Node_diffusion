@@ -18,6 +18,7 @@ def main():
     parser.add_argument("--T", type=int, default=30)
     parser.add_argument("--B", type=int, default=8)
     parser.add_argument("--M", type=int, default=4)
+    parser.add_argument("--gpu", type=int, default=3)
     args = parser.parse_args()
 
     graphs = load_txt_from_dir("/root/Agile_HW_Development/config_evaluator/graph_dataset/", 1)
@@ -28,7 +29,7 @@ def main():
     task_mask = list(range(len(Gs)))
 
     print(f"[run_nn_search] Running NN search on {len(Gs)} tasks: sizes={[g.number_of_nodes() for g in Gs]}")
-    ret = nn_search((0, Gs, IIs, start, task_mask, end, None), T=args.T, B=args.B, M=args.M, verbose=True)
+    ret = nn_search((0, Gs, IIs, start, task_mask, end, None), T=args.T, B=args.B, M=args.M, verbose=True, device_idx=args.gpu)
     _, [best_ind, area, _], gen = ret
     print(f"[run_nn_search] Done. gen={gen}, area={area}")
 

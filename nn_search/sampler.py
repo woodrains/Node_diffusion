@@ -15,11 +15,21 @@ def linear_mask_schedule(T: int, high: float = 0.9, low: float = 0.1) -> List[fl
 
 
 class DiffusionSampler:
-    def __init__(self, Gs, base_partition: np.ndarray, task_offsets: List[int], cond_vec: Optional["np.ndarray"] = None, device: Optional[str] = None):
+    def __init__(self, Gs, base_partition: np.ndarray, task_offsets: List[int], cond_vec: Optional["np.ndarray"] = None, device: Optional[str] = None, device_idx: Optional[int] = None):
         self.Gs = Gs
         self.base_partition = base_partition
         self.task_offsets = task_offsets
-        self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+        # Enforce GPU usage; default to GPU3 when available
+        if not torch.cuda.is_available():
+            raise RuntimeError("CUDA is required; no GPU detected. Disable CPU fallback as requested.")
+        if device is not None:
+            self.device = device
+        elif device_idx is not None:
+            self.device = f"cuda:{int(device_idx)}"
+        else:
+            idx = 3 if torch.cuda.device_count() > 3 else 0
+            self.device = f"cuda:{idx}"
+        torch.cuda.set_device(int(self.device.split(":")[1]))
         self._cond_vec = cond_vec
 
         # Build initial stats and features

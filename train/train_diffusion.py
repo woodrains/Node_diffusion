@@ -104,13 +104,17 @@ def main():
     parser.add_argument("--lr", type=float, default=1e-3)
     parser.add_argument("--sched", choices=["linear"], default="linear")
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--gpu", type=int, default=3, help="GPU index to use (e.g., 3 for GPU3)")
     args = parser.parse_args()
 
     import_agile()  # ensure Agile imports ok for unpickle and LUT alias
     with open(args.data, "rb") as f:
         dataset = pickle.load(f)
 
-    device = "cuda" if torch.cuda.is_available() else "cpu"
+    if not torch.cuda.is_available():
+        raise RuntimeError("CUDA is required; CPU fallback disabled by requirement.")
+    torch.cuda.set_device(int(args.gpu))
+    device = f"cuda:{int(args.gpu)}"
     rng = np.random.default_rng(args.seed)
     mask_sched = linear_schedule(args.T) if args.sched == "linear" else linear_schedule(args.T)
 

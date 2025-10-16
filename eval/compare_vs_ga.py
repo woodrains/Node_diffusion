@@ -36,6 +36,7 @@ def main():
     parser.add_argument("--B", type=int, default=8)
     parser.add_argument("--M", type=int, default=4)
     parser.add_argument("--max-nodes", type=int, default=None, help="Filter to graphs with <= max-nodes to tame GA runtime")
+    parser.add_argument("--gpu", type=int, default=3)
     args = parser.parse_args()
 
     graphs = load_txt_from_dir("/root/Agile_HW_Development/config_evaluator/graph_dataset/", 1)
@@ -53,7 +54,7 @@ def main():
 
         print(f"[compare_vs_ga] Case {idx+1}/{args.num}, nodes={[g.number_of_nodes() for g in Gs]}")
         t0 = time.time()
-        nn_ret = nn_search((idx, Gs, IIs, start, task_mask, end, None), T=args.T, B=args.B, M=args.M, verbose=False)
+        nn_ret = nn_search((idx, Gs, IIs, start, task_mask, end, None), T=args.T, B=args.B, M=args.M, verbose=False, device_idx=args.gpu)
         t1 = time.time()
         # Ensure GA runs from Agile root so its relative cache/model paths resolve
         cwd = os.getcwd()
