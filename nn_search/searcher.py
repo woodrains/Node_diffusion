@@ -9,6 +9,7 @@ from .sampler import DiffusionSampler, linear_mask_schedule
 from .energy import EnergyGuidance
 from .local_refine import refine_partition_greedy
 from .utils_agile import import_agile, set_single_thread, load_agile_cache, dump_local_cache
+from .cond import build_fixed_cond_vector
 
 
 ArgsType = Tuple[int, List["nx.DiGraph"], List[int], List[int], List[int], List[int], Optional[str]]
@@ -123,17 +124,5 @@ def nn_search(
 
 
 def _make_cond_vector(Gs, target_performance, start, end, task_mask) -> "np.ndarray":
-    import numpy as np
-    # Build a small condition vector encoding II targets and K ranges per task
-    # Normalize by simple constants to keep scales in check.
-    feats = []
-    Tn = max(1, len(Gs))
-    for i, G in enumerate(Gs):
-        N = max(1, G.number_of_nodes())
-        ii = float(target_performance[i]) / float(N)
-        s = float(start[i]) / 16.0
-        e = float(end[i]) / 16.0
-        feats.extend([ii, s, e])
-    feats.append(float(len(Gs)) / 8.0)
-    feats.append(float(sum(g.number_of_nodes() for g in Gs)) / 1024.0)
-    return np.array(feats, dtype=np.float32)
+    # Fixed-length pooled condition vector to avoid shape changes across samples
+    return build_fixed_cond_vector(Gs, target_performance, start, end, task_mask)

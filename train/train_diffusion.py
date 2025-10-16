@@ -13,6 +13,7 @@ import torch.nn as nn
 import torch.optim as optim
 
 from HW_diff_1016_mlp.nn_search.models.gnn_mapper import GNNMapper, build_node_features
+from HW_diff_1016_mlp.nn_search.cond import build_fixed_cond_vector
 from HW_diff_1016_mlp.nn_search.energy import initial_partition_stats
 from HW_diff_1016_mlp.nn_search.utils_agile import import_agile
 
@@ -129,14 +130,8 @@ def main():
             part0 = best_ind.partition
             stats = initial_partition_stats(Gs, part0, best_ind.task_offset.tolist())
             # Static features
-            # Condition vector (broadcast); drop with probability for CFG training
-            cond = []
-            for i, G in enumerate(Gs):
-                Nn = max(1, G.number_of_nodes())
-                cond.extend([float(IIs[i]) / float(Nn), float(start[i]) / 16.0, float(end[i]) / 16.0])
-            cond.append(float(len(Gs)) / 8.0)
-            cond.append(float(sum(g.number_of_nodes() for g in Gs)) / 1024.0)
-            cond = np.array(cond, dtype=np.float32)
+            # Fixed-length condition vector; drop with probability for CFG training
+            cond = build_fixed_cond_vector(Gs, IIs, start, end, task_mask)
             use_cond = cond if (np.random.rand() > p_drop_cond) else np.zeros_like(cond)
             Xs = build_node_features(Gs, part0, stats.node_task, stats.out_edges, stats.in_edges, device=None, global_ops=global_ops, cond_vec=use_cond)
             # Choose a random time step and apply noise to x0

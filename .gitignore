@@ -1,0 +1,14 @@
+# Artifacts and caches
+checkpoints/
+eda_cache/
+eda_cache/temp/
+data/*.pkl
+*.pth
+*.pt
+*.log
+__pycache__/
+.pytest_cache/
+.DS_Store
+*.egg-info/
+dist/
+build/
